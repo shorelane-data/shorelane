@@ -127,12 +127,12 @@ def _canonical_scalar(value: Any) -> str:
 def stable_hash(frame: pd.DataFrame, columns: list[str], primary_key: list[str]) -> str:
     """Hash compact canonical JSON of selected columns in primary-key order."""
     ordered = frame.sort_values(primary_key, kind="stable")
+    # With no columns selected, itertuples() yields nothing before pandas 3.1 and
+    # one empty tuple per row from 3.1 on. Pin the empty form the manifest froze.
+    rows = ordered.loc[:, columns].itertuples(index=False, name=None) if columns else ()
     payload = {
         "columns": columns,
-        "rows": [
-            [_canonical_scalar(value) for value in row]
-            for row in ordered.loc[:, columns].itertuples(index=False, name=None)
-        ],
+        "rows": [[_canonical_scalar(value) for value in row] for row in rows],
     }
     serialized = json.dumps(
         payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True
