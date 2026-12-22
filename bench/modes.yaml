@@ -64,14 +64,9 @@ sources:
 
   context:
     repo: https://github.com/shorelane-data/shorelane-analytics-context.git
-    # The context under test, frozen. 3e2b925 is main after analytics-context #9,
-    # which aligns marketing category gross margin with the Marketing dashboard
-    # and fct_order_lines (d2c and marketplace lines; marketplace at retail is
-    # product mix, not Shorelane earnings). The previous pin, 6298880, was main
-    # after the customers, marketing and subscriptions interviews (#6-#8).
-    # Holdout questions are written only after this pin; any later context edit
-    # is a new pin, never a silent change.
-    commit: 3e2b925ba21598daaf902ee59c64d2c96eb06bb4
+    # ACF 0.3. Recheck holdout overlap before comparing with the previous
+    # context pin (3e2b925). The warehouse snapshot and dbt pin are unchanged.
+    commit: a46accfaf6cd68aa8bed18c50406412a3e0e5410
     mount: context
     include:
       - company/**
