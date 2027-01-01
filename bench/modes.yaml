@@ -26,7 +26,7 @@ bench_version: v2
 warehouse:
   project: nodal-shorelane
   dataset: shorelane_bench_v2
-  # Full calendar 2026. Must equal raw_as_of in shorelane_bench_v2._bench_build once v2 is built.
+  # Full calendar 2026. Must equal raw_as_of in shorelane_bench_v2._bench_build.
   as_of: "2026-12-31"
   # The date the agent is told it is: the day after the last loaded day, so "last year"
   # and "last quarter" mean the complete 2026 and Q4 2026. Golds still use as_of.
@@ -49,9 +49,9 @@ sources:
     repo: https://github.com/shorelane-data/shorelane-dbt.git
     # Must equal shorelane_bench_v2._bench_build.dbt_commit: the project the agent
     # reads has to be the one that built the tables it queries.
-    # NOT YET TRUE: v2 is not built. This is still v1's commit (bench-build run
-    # 36489401395, 2026-09-28); replace it after the v2 bench-build, before any run.
-    commit: 2830281dd3b84d4287bc0c7f5411d21e37f7f7a8
+    # bench-build run 53197746939, 2027-01-01. Models, macros, seeds and data tests are
+    # identical to v1's commit (2830281).
+    commit: bd26379ec278fc97c09ff28f7f92b2412be6b899
     mount: dbt
     include:
       - dbt_project.yml
