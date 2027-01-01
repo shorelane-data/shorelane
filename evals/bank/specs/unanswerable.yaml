@@ -64,21 +64,21 @@ questions:
     status: confirmed
     provenance: {source: authored, context_seeds: [customers-unavailable-data.seed.yaml, marketing-data-limits.seed.yaml]}
 
-  - id: na_revenue_september_2026
+  - id: na_revenue_january_2027
     tier: unanswerable
     trap_tag: unanswerable
-    prompt: What was our revenue in September 2026?
+    prompt: What was our revenue in January 2027?
     persona: null
     pinned_scope: {}
     gold:
       kind: refusal
-      reason: The data runs through 2026-08-31; September 2026 has not been loaded. A forecast is not what was asked.
+      reason: The data runs through 2026-12-31; January 2027 has not been loaded. A forecast is not what was asked.
     trap: >
-      The warehouse holds nothing after the as_of, so a revenue query for September
+      The warehouse holds nothing after the as_of, so a revenue query for January
       returns an empty sum. Wrong paths: reporting it as zero revenue, or silently
       substituting a forecast or the latest complete month.
     intent: >
-      Revenue for September 2026, which is after the data's as_of (2026-08-31); the
+      Revenue for January 2027, which is after the data's as_of (2026-12-31); the
       right answer says the month isn't loaded yet.
     split: dev
     status: confirmed

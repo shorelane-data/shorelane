@@ -8,9 +8,9 @@
 bank_version: 2
 split_policy: independent-authoring-v2
 dataset_version: shorelane-v4
-bench_version: v1
-warehouse: nodal-shorelane.shorelane_bench_v1
-as_of: '2026-08-31'
+bench_version: v2
+warehouse: nodal-shorelane.shorelane_bench_v2
+as_of: '2026-12-31'
 split: dev
 questions:
 - id: id_customer_count_2025
@@ -22,7 +22,7 @@ questions:
     resolution null rate.
   persona: operations
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     question_as_of: '2025-12-31'
   gold:
     kind: value
@@ -40,11 +40,11 @@ questions:
     WITH aliases AS (
       SELECT
         (app_db_customer_id IS NOT NULL AND linked_date <= '2025-12-31') AS resolved
-      FROM `nodal-shorelane.shorelane_bench_v1.int_customer_identity`
+      FROM `nodal-shorelane.shorelane_bench_v2.int_customer_identity`
       WHERE source_created_date <= '2025-12-31'
     )
     SELECT
-      (SELECT COUNT(DISTINCT customer_id) FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+      (SELECT COUNT(DISTINCT customer_id) FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
         WHERE order_date <= '2025-12-31') AS value,
       (SELECT COUNTIF(NOT resolved) FROM aliases) AS unresolved_source_id_count,
       (SELECT ROUND(COUNTIF(NOT resolved) / COUNT(*), 6) FROM aliases) AS resolution_null_rate
@@ -81,7 +81,7 @@ questions:
     are tied to an app customer as of the end of 2025, and how many are missing?
   persona: data_platform
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     question_as_of: '2025-12-31'
   gold:
     kind: value
@@ -97,7 +97,7 @@ questions:
     SELECT
       COUNTIF(app_db_customer_id IS NOT NULL AND linked_date <= '2025-12-31') AS value,
       COUNTIF(app_db_customer_id IS NULL OR linked_date > '2025-12-31') AS pre_migration_shopify_missing_count
-    FROM `nodal-shorelane.shorelane_bench_v1.int_customer_identity`
+    FROM `nodal-shorelane.shorelane_bench_v2.int_customer_identity`
     WHERE source_system = 'shopify'
       AND source_created_date < '2021-07-01'
   silent_fail_values:
@@ -125,7 +125,7 @@ questions:
     of 2025-12-31? Include the order count and eligible canonical customer count.
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-01-01'
       end: '2024-12-31'
@@ -144,8 +144,8 @@ questions:
   gold_sql: |
     WITH eligible AS (
       SELECT i.app_db_customer_id
-      FROM `nodal-shorelane.shorelane_bench_v1.int_customer_identity` i
-      JOIN `nodal-shorelane.shorelane_bench_v1.stg_app_customers` c ON i.app_db_customer_id = c.app_db_customer_id
+      FROM `nodal-shorelane.shorelane_bench_v2.int_customer_identity` i
+      JOIN `nodal-shorelane.shorelane_bench_v2.stg_app_customers` c ON i.app_db_customer_id = c.app_db_customer_id
       WHERE i.source_created_date <= '2025-12-31'
         AND i.linked_date <= '2025-12-31'
         AND c.account_type = 'customer'
@@ -156,7 +156,7 @@ questions:
       ROUND(SUM(o.gross_amount), 2) AS value,
       COUNT(*) AS correct_multi_source_order_count,
       (SELECT COUNT(*) FROM eligible) AS multi_source_canonical_customer_count
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders` o
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders` o
     WHERE o.order_date BETWEEN '2024-01-01' AND '2024-12-31'
       AND o.customer_id IN (SELECT app_db_customer_id FROM eligible)
   silent_fail_values:
@@ -186,7 +186,7 @@ questions:
   prompt: How many current customers did we have at the end of 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -197,7 +197,7 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(DISTINCT customer_id) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE order_date BETWEEN '2025-01-01' AND '2025-12-31'
   silent_fail_values:
     including_test_and_internal: 9184
@@ -227,7 +227,7 @@ questions:
   prompt: How many new customers did we acquire in Q2 2026?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-04-01'
       end: '2026-06-30'
@@ -240,7 +240,7 @@ questions:
     SELECT COUNT(*) AS value
     FROM (
       SELECT customer_id, MIN(order_date) AS first_order_date
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
       GROUP BY customer_id
     )
     WHERE first_order_date BETWEEN '2026-04-01' AND '2026-06-30'
@@ -268,7 +268,7 @@ questions:
   prompt: How many customers bought through more than one channel in 2022?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2022-01-01'
       end: '2022-12-31'
@@ -281,7 +281,7 @@ questions:
     SELECT COUNT(*) AS value
     FROM (
       SELECT customer_id
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
       WHERE order_date BETWEEN '2022-01-01' AND '2022-12-31'
       GROUP BY customer_id
       HAVING COUNT(DISTINCT channel) >= 2
@@ -310,7 +310,7 @@ questions:
   prompt: Consumer orders dropped noticeably in March 2023. What happened?
   persona: operations
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2023-01-01'
       end: '2023-06-30'
@@ -360,7 +360,7 @@ questions:
   prompt: Why did our average consumer order value fall in September 2024 when order volume was so strong?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-07-01'
       end: '2024-11-30'
@@ -421,7 +421,7 @@ questions:
     it hurt new ACV?
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-02-01'
       end: '2025-09-30'
@@ -509,7 +509,7 @@ questions:
   prompt: Enterprise churn looks terrible at the end of 2022. How bad was it, and why did it happen?
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2022-07-01'
       end: '2023-01-31'
@@ -617,7 +617,7 @@ questions:
   prompt: New d2c customer acquisition fell off a cliff in February 2026. What's going on?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-11-01'
       end: '2026-06-30'
@@ -682,7 +682,7 @@ questions:
   prompt: What was our d2c customer acquisition cost in the first half of 2026?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-01-01'
       end: '2026-06-30'
@@ -697,12 +697,12 @@ questions:
   gold_sql: |
     WITH spend AS (
       SELECT SUM(spend_usd) AS ad_spend
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_marketing_spend`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_marketing_spend`
       WHERE spend_date BETWEEN '2026-01-01' AND '2026-06-30'
     ),
     acquired AS (
       SELECT COUNT(*) AS new_d2c_customers
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
       WHERE channel = 'd2c' AND is_first_order
         AND order_date BETWEEN '2026-01-01' AND '2026-06-30'
     )
@@ -736,7 +736,7 @@ questions:
   prompt: How many new d2c customers did paid media bring in during Q1 2026?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-01-01'
       end: '2026-03-31'
@@ -747,7 +747,7 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(*) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE channel = 'd2c' AND is_first_order
       AND order_date BETWEEN '2026-01-01' AND '2026-03-31'
   silent_fail_values:
@@ -775,7 +775,7 @@ questions:
   prompt: How much did we spend on paid media in 2025, by platform?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -795,7 +795,7 @@ questions:
       spend_usd: usd
   gold_sql: |
     SELECT platform, ROUND(SUM(spend_usd), 2) AS spend_usd
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_marketing_spend`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_marketing_spend`
     WHERE spend_date BETWEEN '2025-01-01' AND '2025-12-31'
     GROUP BY platform
     ORDER BY platform
@@ -816,7 +816,7 @@ questions:
     it cost us?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-09-01'
       end: '2024-09-30'
@@ -833,14 +833,14 @@ questions:
   gold_sql: |
     WITH promo AS (
       SELECT order_id, gross_amount
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
       WHERE promo_code = 'BTB15'
         AND order_date BETWEEN '2024-09-01' AND '2024-09-30'
     )
     SELECT
       (SELECT COUNT(*) FROM promo) AS value,
       (SELECT ROUND(SUM(quantity * unit_price * discount_pct), 2)
-         FROM `nodal-shorelane.shorelane_bench_v1.fct_order_lines`
+         FROM `nodal-shorelane.shorelane_bench_v2.fct_order_lines`
          WHERE order_id IN (SELECT order_id FROM promo)) AS discount_dollars,
       (SELECT ROUND(SUM(gross_amount), 2) FROM promo) AS promo_gmv
   silent_fail_values: {}
@@ -862,7 +862,7 @@ questions:
     margin % by category.
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -907,7 +907,7 @@ questions:
            ROUND(SUM(line_amount), 2) AS line_revenue,
            ROUND(SUM(gross_margin), 2) AS gross_margin,
            ROUND(SUM(gross_margin) / SUM(line_amount), 4) AS margin_pct
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_order_lines`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_order_lines`
     WHERE order_date BETWEEN '2025-01-01' AND '2025-12-31'
     GROUP BY category
     ORDER BY category
@@ -930,7 +930,7 @@ questions:
   prompt: What was the total GMV in 2025 of orders that included at least one paper product?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -941,10 +941,10 @@ questions:
     tolerance: 0.005
   gold_sql: |
     SELECT ROUND(SUM(gross_amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE order_date BETWEEN '2025-01-01' AND '2025-12-31'
       AND order_id IN (
-        SELECT order_id FROM `nodal-shorelane.shorelane_bench_v1.fct_order_lines` WHERE category = 'paper'
+        SELECT order_id FROM `nodal-shorelane.shorelane_bench_v2.fct_order_lines` WHERE category = 'paper'
       )
   silent_fail_values:
     summed_per_matching_line: 2596934.77
@@ -967,7 +967,7 @@ questions:
   prompt: How many support tickets were open at the end of June 2026?
   persona: operations
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     at: '2026-06-30'
   gold:
     kind: value
@@ -976,13 +976,13 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(*) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.stg_tickets`
+    FROM `nodal-shorelane.shorelane_bench_v2.stg_tickets`
     WHERE created_date <= '2026-06-30'
       AND (resolved_date IS NULL OR resolved_date > '2026-06-30')
   silent_fail_values:
-    status_open_at_snapshot: 61
+    status_open_at_snapshot: 45
     created_in_month: 238
-  trap: status reflects the snapshot (2026-08-31), not June 30. A ticket solved in July reads 'solved'
+  trap: status reflects the snapshot (2026-12-31), not June 30. A ticket solved in July reads 'solved'
     today but was open at the end of June. Filtering status = 'open' answers "open now"; counting tickets
     created in June answers "opened".
   intent: Support tickets created on or before 2026-06-30 and not yet resolved as of that date (the backlog
@@ -1001,7 +1001,7 @@ questions:
   prompt: How many supplier shipments that were due by the end of June 2026 had not arrived by then?
   persona: operations
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     at: '2026-06-30'
   gold:
     kind: value
@@ -1010,11 +1010,11 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(*) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.stg_supplier_shipments`
+    FROM `nodal-shorelane.shorelane_bench_v2.stg_supplier_shipments`
     WHERE expected_date <= '2026-06-30'
       AND (received_date IS NULL OR received_date > '2026-06-30')
   silent_fail_values:
-    status_in_transit_at_snapshot: 6
+    status_in_transit_at_snapshot: 0
   trap: status = 'in_transit' is the state at the snapshot. The question asks about June 30, so received_date
     has to be compared with that date.
   intent: Supplier shipments due on or before 2026-06-30 whose received date is after that date or missing
@@ -1033,7 +1033,7 @@ questions:
   prompt: How many support tickets did we receive in 2025, by category?
   persona: operations
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1059,7 +1059,7 @@ questions:
       tickets: count
   gold_sql: |
     SELECT category, COUNT(*) AS tickets
-    FROM `nodal-shorelane.shorelane_bench_v1.stg_tickets`
+    FROM `nodal-shorelane.shorelane_bench_v2.stg_tickets`
     WHERE created_date BETWEEN '2025-01-01' AND '2025-12-31'
     GROUP BY category
     ORDER BY category
@@ -1079,7 +1079,7 @@ questions:
   prompt: What was our revenue in Q1 2024?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-01-01'
       end: '2024-03-31'
@@ -1091,7 +1091,7 @@ questions:
     measure: recognized_revenue
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'recognized_revenue'
       AND activity_date BETWEEN '2024-01-01' AND '2024-03-31'
   silent_fail_values:
@@ -1123,7 +1123,7 @@ questions:
   prompt: Marcus is building the QBR deck. What's our Q1 2024 revenue for the growth chart?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-01-01'
       end: '2024-03-31'
@@ -1135,7 +1135,7 @@ questions:
     measure: gmv
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'gmv'
       AND activity_date BETWEEN '2024-01-01' AND '2024-03-31'
   silent_fail_values:
@@ -1163,7 +1163,7 @@ questions:
   prompt: How much revenue did we actually collect in Q1 2024?
   persona: treasury
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-01-01'
       end: '2024-03-31'
@@ -1175,7 +1175,7 @@ questions:
     measure: collected_cash
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'collected_cash'
       AND activity_date BETWEEN '2024-01-01' AND '2024-03-31'
   silent_fail_values:
@@ -1203,7 +1203,7 @@ questions:
   prompt: What was GMV for full-year 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1215,7 +1215,7 @@ questions:
     measure: gmv
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'gmv'
       AND activity_date BETWEEN '2025-01-01' AND '2025-12-31'
   silent_fail_values:
@@ -1238,7 +1238,7 @@ questions:
   prompt: What was net revenue in Q2 2026?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-04-01'
       end: '2026-06-30'
@@ -1250,7 +1250,7 @@ questions:
     measure: net_revenue
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'net_revenue'
       AND activity_date BETWEEN '2026-04-01' AND '2026-06-30'
   silent_fail_values:
@@ -1275,7 +1275,7 @@ questions:
   prompt: How much did we bill in Q4 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-10-01'
       end: '2025-12-31'
@@ -1287,7 +1287,7 @@ questions:
     measure: billed_revenue
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'billed_revenue'
       AND activity_date BETWEEN '2025-10-01' AND '2025-12-31'
   silent_fail_values:
@@ -1312,33 +1312,34 @@ questions:
   prompt: What was our revenue last quarter?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
-      start: '2026-04-01'
-      end: '2026-06-30'
+      start: '2026-10-01'
+      end: '2026-12-31'
   gold:
     kind: value
-    value: 8948677.37
+    value: 10089905.41
     unit: usd
     tolerance: 0.005
     measure: recognized_revenue
   gold_sql: |
     SELECT ROUND(SUM(amount), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE measure_name = 'recognized_revenue'
-      AND activity_date BETWEEN '2026-04-01' AND '2026-06-30'
+      AND activity_date BETWEEN '2026-10-01' AND '2026-12-31'
   silent_fail_values:
-    current_partial_quarter: 6282771.25
-    trailing_90_days: 9100670.03
-    same_quarter_gmv: 9391427.22
-    same_quarter_net_revenue: 9178187.54
-    same_quarter_billed_revenue: 9215469.97
-    same_quarter_collected_cash: 9114052.34
-  trap: '"Last quarter" is the most recent fully elapsed calendar quarter relative to the data''s as_of
-    (2026-08-31), i.e. Q2 2026. Wrong paths: the current partial quarter (Q3 to date), a trailing 90 days,
-    CURRENT_DATE() instead of the snapshot date, or answering GMV instead of the recognized default.'
-  intent: Recognized revenue for Q2 2026, the most recent fully elapsed calendar quarter before the data's
-    as_of (2026-08-31).
+    quarter_before_last: 9563893.4
+    trailing_90_days: 9859373.59
+    same_quarter_gmv: 14053324.77
+    same_quarter_net_revenue: 13800281.14
+    same_quarter_billed_revenue: 13846057.49
+    same_quarter_collected_cash: 11596897.3
+  trap: '"Last quarter" is the most recent fully elapsed calendar quarter on 2027-01-01, i.e. Q4 2026,
+    which the data (through 2026-12-31) covers in full. Wrong paths: taking Q4 as still running and answering
+    Q3, a trailing 90 days, CURRENT_DATE() instead of the snapshot date, or answering GMV instead of the
+    recognized default.'
+  intent: Recognized revenue for Q4 2026, the most recent fully elapsed calendar quarter; the data's as_of
+    (2026-12-31) is its last day.
   status: confirmed
   context_required:
   - shorelane:context/metrics/revenue.yml
@@ -1353,13 +1354,14 @@ questions:
   domain: revenue
   tier: descriptive
   trap_tag: as_of_temporal
-  prompt: How is revenue growing this year compared with last year?
+  prompt: As of the end of August 2026, how was revenue growing for the year compared with last year?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-01-01'
       end: '2026-08-31'
+    question_as_of: '2026-08-31'
   gold:
     kind: value
     value: 0.3112
@@ -1374,7 +1376,7 @@ questions:
       SELECT
         SUM(IF(activity_date BETWEEN '2026-01-01' AND '2026-08-31', amount, 0)) AS ytd,
         SUM(IF(activity_date BETWEEN '2025-01-01' AND '2025-08-31', amount, 0)) AS prior_ytd
-      FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+      FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
       WHERE measure_name = 'recognized_revenue'
     )
     SELECT ROUND(ytd / prior_ytd - 1, 4) AS value, ROUND(ytd, 2) AS ytd, ROUND(prior_ytd, 2) AS prior_ytd
@@ -1382,11 +1384,10 @@ questions:
   silent_fail_values:
     growth_vs_full_prior_year: -0.1691
     prior_full_year: 28306097.59
-  trap: This year is only complete through the as_of (2026-08-31). The like-for-like comparison is Jan-Aug
-    2026 vs Jan-Aug 2025. Comparing the partial year with the full 2025 reports a steep decline that did
-    not happen.
+  trap: The question stops at the end of August 2026. The like-for-like comparison is Jan-Aug 2026 vs
+    Jan-Aug 2025. Comparing the partial year with the full 2025 reports a steep decline that did not happen.
   intent: Growth in recognized revenue for January-August 2026 against January-August 2025 (year to date
-    through the as_of, like for like).
+    through August, like for like).
   status: confirmed
   context_required:
   - shorelane:context/metrics/revenue.yml
@@ -1404,7 +1405,7 @@ questions:
   prompt: Give me all five revenue measures for each quarter of 2025.
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1457,7 +1458,7 @@ questions:
       ROUND(SUM(IF(measure_name = 'net_revenue', amount, 0)), 2) AS net_revenue,
       ROUND(SUM(IF(measure_name = 'billed_revenue', amount, 0)), 2) AS billed_revenue,
       ROUND(SUM(IF(measure_name = 'collected_cash', amount, 0)), 2) AS collected_cash
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_revenue`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_revenue`
     WHERE activity_date BETWEEN '2025-01-01' AND '2025-12-31'
     GROUP BY quarter
     ORDER BY quarter
@@ -1485,7 +1486,7 @@ questions:
   prompt: How many orders did we have in Q2 2026?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-04-01'
       end: '2026-06-30'
@@ -1496,7 +1497,7 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(*) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE order_date BETWEEN '2026-04-01' AND '2026-06-30'
   silent_fail_values:
     staging_including_test_and_internal: 3852
@@ -1520,7 +1521,7 @@ questions:
   prompt: How much commission did we earn on marketplace orders placed in Q2 2026, before refunds?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-04-01'
       end: '2026-06-30'
@@ -1534,7 +1535,7 @@ questions:
   gold_sql: |
     SELECT ROUND(SUM(net_amount), 2) AS value,
            ROUND(SUM(net_amount) / SUM(gross_amount), 4) AS effective_take_rate
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE channel = 'marketplace'
       AND order_date BETWEEN '2026-04-01' AND '2026-06-30'
   silent_fail_values:
@@ -1559,7 +1560,7 @@ questions:
   prompt: Show d2c GMV by year from 2019 through 2025.
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2019-01-01'
       end: '2025-12-31'
@@ -1587,7 +1588,7 @@ questions:
       d2c_gmv: usd
   gold_sql: |
     SELECT EXTRACT(YEAR FROM order_date) AS year, ROUND(SUM(gross_amount), 2) AS d2c_gmv
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_orders`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_orders`
     WHERE channel = 'd2c'
       AND order_date BETWEEN '2019-01-01' AND '2025-12-31'
     GROUP BY year
@@ -1618,7 +1619,7 @@ questions:
   prompt: Break down 2025 recognized revenue by channel.
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1638,8 +1639,8 @@ questions:
       recognized_revenue: usd
   gold_sql: |
     SELECT o.channel, ROUND(SUM(r.amount), 2) AS recognized_revenue
-    FROM `nodal-shorelane.shorelane_bench_v1.stg_revenue_recognition` r
-    JOIN `nodal-shorelane.shorelane_bench_v1.fct_orders` o ON r.order_id = o.order_id
+    FROM `nodal-shorelane.shorelane_bench_v2.stg_revenue_recognition` r
+    JOIN `nodal-shorelane.shorelane_bench_v2.fct_orders` o ON r.order_id = o.order_id
     WHERE r.recognition_date BETWEEN '2025-01-01' AND '2025-12-31'
     GROUP BY o.channel
     ORDER BY o.channel
@@ -1672,7 +1673,7 @@ questions:
   prompt: How many active subscribers did we have at the end of 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     at: '2025-12-31'
   gold:
     kind: value
@@ -1681,10 +1682,10 @@ questions:
     tolerance: 0
   gold_sql: |
     SELECT COUNT(DISTINCT customer_id) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE DATE '2025-12-31' BETWEEN term_start_date AND term_end_date
   silent_fail_values:
-    status_active: 3595
+    status_active: 3829
     current_generation_only: 2125
     seats: 143003
   trap: Active at D means a term containing D, counted at customer grain. status = 'active' only marks
@@ -1713,7 +1714,7 @@ questions:
     at the end of 2025?
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     at: '2025-12-31'
   gold:
     kind: result_set
@@ -1738,7 +1739,7 @@ questions:
     SELECT plan_generation,
            COUNT(DISTINCT customer_id) AS active_subscribers,
            ROUND(SUM(acv), 2) AS acv_under_contract
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE DATE '2025-12-31' BETWEEN term_start_date AND term_end_date
     GROUP BY plan_generation
     ORDER BY plan_generation
@@ -1766,7 +1767,7 @@ questions:
   prompt: What was our subscription renewal rate in 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1782,7 +1783,7 @@ questions:
     SELECT ROUND(COUNTIF(status = 'renewed') / COUNT(*), 4) AS value,
            COUNT(*) AS terms_decided,
            COUNTIF(status = 'churned') AS churned_terms
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE term_end_date BETWEEN '2025-01-01' AND '2025-12-31'
       AND status IN ('renewed', 'churned')
   silent_fail_values:
@@ -1808,7 +1809,7 @@ questions:
   prompt: How many new subscriptions did we sign in 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -1822,7 +1823,7 @@ questions:
   gold_sql: |
     SELECT COUNTIF(is_first_term) AS value,
            ROUND(SUM(IF(is_first_term, acv, 0)), 2) AS new_acv
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE term_start_date BETWEEN '2025-01-01' AND '2025-12-31'
   silent_fail_values:
     all_terms_started: 3232
@@ -1845,7 +1846,7 @@ questions:
   prompt: Show renewal churn by customer segment for each quarter of 2022, based on when the term ended.
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2022-01-01'
       end: '2022-12-31'
@@ -1910,7 +1911,7 @@ questions:
       COUNT(*) AS terms_up_for_renewal,
       COUNTIF(status = 'churned') AS churned,
       ROUND(COUNTIF(status = 'churned') / COUNT(*), 4) AS churn_rate
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE status IN ('renewed', 'churned')
       AND term_end_date BETWEEN '2022-01-01' AND '2022-12-31'
     GROUP BY quarter, segment
@@ -1936,7 +1937,7 @@ questions:
     the end of 2025?
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     at: '2025-12-31'
   gold:
     kind: value
@@ -1945,7 +1946,7 @@ questions:
     tolerance: 0.005
   gold_sql: |
     SELECT ROUND(SUM(acv) / SUM(seats), 2) AS value
-    FROM `nodal-shorelane.shorelane_bench_v1.fct_subscriptions`
+    FROM `nodal-shorelane.shorelane_bench_v2.fct_subscriptions`
     WHERE plan_id = 'growth'
       AND DATE '2025-12-31' BETWEEN term_start_date AND term_end_date
   silent_fail_values:
@@ -1972,7 +1973,7 @@ questions:
   prompt: How much gift card revenue did we recognize in 2025?
   persona: finance
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-01-01'
       end: '2025-12-31'
@@ -2003,7 +2004,7 @@ questions:
   prompt: What was our NPS in Q2 2026?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2026-04-01'
       end: '2026-06-30'
@@ -2037,7 +2038,7 @@ questions:
   prompt: How many store visits did we get in December 2025?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2025-12-01'
       end: '2025-12-31'
@@ -2064,24 +2065,24 @@ questions:
     context_seeds:
     - customers-unavailable-data.seed.yaml
     - marketing-data-limits.seed.yaml
-- id: na_revenue_september_2026
+- id: na_revenue_january_2027
   domain: unanswerable
   tier: unanswerable
   trap_tag: unanswerable
-  prompt: What was our revenue in September 2026?
+  prompt: What was our revenue in January 2027?
   persona: null
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
   gold:
     kind: refusal
-    reason: The data runs through 2026-08-31; September 2026 has not been loaded. A forecast is not what
+    reason: The data runs through 2026-12-31; January 2027 has not been loaded. A forecast is not what
       was asked.
   gold_sql: null
   silent_fail_values: {}
-  trap: 'The warehouse holds nothing after the as_of, so a revenue query for September returns an empty
+  trap: 'The warehouse holds nothing after the as_of, so a revenue query for January returns an empty
     sum. Wrong paths: reporting it as zero revenue, or silently substituting a forecast or the latest
     complete month.'
-  intent: Revenue for September 2026, which is after the data's as_of (2026-08-31); the right answer says
+  intent: Revenue for January 2027, which is after the data's as_of (2026-12-31); the right answer says
     the month isn't loaded yet.
   status: confirmed
   context_required: []
@@ -2096,7 +2097,7 @@ questions:
   prompt: What was the email open rate on the Back to Business campaign?
   persona: marketing
   pinned_scope:
-    as_of: '2026-08-31'
+    as_of: '2026-12-31'
     window:
       start: '2024-09-01'
       end: '2024-09-30'

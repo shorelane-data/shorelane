@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from evals import build_bank  # noqa: E402
 from evals.bank import qa_record  # noqa: E402
-from evals.bank.derive import DERIVERS  # noqa: E402
+from evals.bank.derive import BENCH_CUTOFF, DERIVERS  # noqa: E402
 
 SPECS = ROOT / "evals" / "bank" / "specs"
 NEW = {
@@ -63,7 +63,7 @@ CASES = {
     "gold_sql without {bench}": broken(gold_sql="SELECT 1 AS value"),
     "graded number in the record": broken(gold__value=123.0),
     "unknown derivation": broken(gold__derive__fn="no_such_fn"),
-    "window after the as_of": broken(pinned_scope__window__end="2026-09-30"),
+    "window after the as_of": broken(pinned_scope__window__end="2027-01-31"),
     "unanswerable tier without a refusal gold": broken(tier="unanswerable", trap_tag="unanswerable"),
     "trap tag without trap text": broken(trap_tag="as_of_temporal", context_required=["acf:domains/x/"]),
     "trap without context_required": broken(trap_tag="as_of_temporal", trap="Uses status today."),
@@ -118,6 +118,9 @@ if qa_record.derive_fns_from(ROOT / "evals" / "bank" / "derive.py") != set(DERIV
     failures.append("derive_fns_from does not read every derivation name in derive.py")
 if qa_record.BENCH_AS_OF != bench["as_of"]:
     failures.append(f"qa_record.BENCH_AS_OF {qa_record.BENCH_AS_OF} != bench/modes.yaml as_of {bench['as_of']}")
+
+if BENCH_CUTOFF != bench["as_of"]:
+    failures.append(f"derive.BENCH_CUTOFF {BENCH_CUTOFF} != bench/modes.yaml as_of {bench['as_of']}")
 
 # 3. broken records fail (and the base record passes)
 if qa_record.validate_record(NEW, derive_fns=DERIVERS):

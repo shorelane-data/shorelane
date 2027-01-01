@@ -11,7 +11,7 @@ It is self-contained (Python 3.10+ and PyYAML) so other repos can copy it as is.
 A copy is current when its RECORD_FORMAT matches shorelane's.
 
     python qa_record.py check records/                 # every *.yaml under records/
-    python qa_record.py check q.yaml --as-of 2026-08-31 --derive-fns ../shorelane/evals/bank/derive.py
+    python qa_record.py check q.yaml --as-of 2026-12-31 --derive-fns ../shorelane/evals/bank/derive.py
     python qa_record.py which-split mkt_new_metric_2025 --split-manifest splits.yaml
     python qa_record.py export records/ --out ../shorelane/evals/bank/specs --split dev
 
@@ -92,7 +92,7 @@ import yaml
 # Bump when a rule changes; copies in other repos compare against it.
 RECORD_FORMAT = "1.2"
 
-BENCH_AS_OF = "2026-08-31"   # bench v1 warehouse as_of (shorelane bench/modes.yaml)
+BENCH_AS_OF = "2026-12-31"   # bench v2 warehouse as_of (shorelane bench/modes.yaml)
 
 TIERS = ("descriptive", "diagnostic", "unanswerable")
 TRAP_TAGS = (
