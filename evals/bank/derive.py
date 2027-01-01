@@ -36,6 +36,10 @@ from loaders.visibility import visible_tables
 
 Tables = Mapping[str, pd.DataFrame]
 
+# Last day any derivation may read: the bench as_of (bench/modes.yaml; tests/check_qa_record.py
+# checks they agree). Questions may still pin an earlier question_as_of.
+BENCH_CUTOFF = "2026-12-31"
+
 MEASURES = ("recognized_revenue", "gmv", "net_revenue", "billed_revenue", "collected_cash")
 
 
@@ -151,15 +155,21 @@ def revenue_measure_hygiene(t: Tables, *, measure: str, start: str, end: str) ->
 @deriver
 def last_full_quarter_revenue(t: Tables, *, measure: str, start: str, end: str, as_of: str) -> Derived:
     """'Last quarter' relative to the snapshot's as_of: the most recent fully
-    elapsed calendar quarter. Wrong paths: the current partial quarter, a
-    trailing 90 days, and a different measure for the same quarter."""
+    elapsed calendar quarter. Wrong paths: the current partial quarter (when as_of
+    closes a quarter there is none, so the quarter before it, for an agent that takes
+    the quarter just ended as still running), a trailing 90 days, and a different
+    measure for the same quarter."""
     rev = five_revenues(dict(t), start, end)
-    cur_q_start = _ts(as_of).to_period("Q").start_time.strftime("%Y-%m-%d")
+    q = _ts(as_of).to_period("Q")
+    if _ts(as_of) == q.end_time.normalize():
+        name, a, b = "quarter_before_last", (q - 1).start_time.strftime("%Y-%m-%d"), (q - 1).end_time.strftime("%Y-%m-%d")
+    else:
+        name, a, b = "current_partial_quarter", q.start_time.strftime("%Y-%m-%d"), as_of
     trailing_start = (_ts(as_of) - pd.Timedelta(days=89)).strftime("%Y-%m-%d")
     return Derived(
         value=rev[measure],
         silent_fail={
-            "current_partial_quarter": five_revenues(dict(t), cur_q_start, as_of)[measure],
+            name: five_revenues(dict(t), a, b)[measure],
             "trailing_90_days": five_revenues(dict(t), trailing_start, as_of)[measure],
             **{f"same_quarter_{m}": rev[m] for m in MEASURES if m != measure},
         },
@@ -271,10 +281,10 @@ def d2c_orders_by_year(t: Tables, *, years: list[int]) -> Derived:
     raw-label counts are silent-fail values, not gold columns: the scorer
     reads every non-unit column as a label the answer must contain.
     """
-    if not years or any(type(y) is not int or not 1 <= y <= 2025 for y in years):
+    if not years or any(type(y) is not int or not 1 <= y <= _ts(BENCH_CUTOFF).year for y in years):
         raise ValueError(
             "years must contain full calendar years within the "
-            "2026-08-31 benchmark cutoff (integers from 1 through 2025)"
+            f"{BENCH_CUTOFF} benchmark cutoff (integers from 1 through {_ts(BENCH_CUTOFF).year})"
         )
 
     o = orders(t)
@@ -327,10 +337,10 @@ def orders_channel_step_change(
         or start_day.day != 1
         or end_day != end_day + pd.offsets.MonthEnd(0)
         or start_day > end_day
-        or end_day > _ts("2026-08-31")
+        or end_day > _ts(BENCH_CUTOFF)
     ):
         raise ValueError(
-            "Use complete calendar months ending by 2026-08-31"
+            f"Use complete calendar months ending by {BENCH_CUTOFF}"
         )
 
     months = pd.period_range(start_day, end_day, freq="M")
@@ -507,8 +517,8 @@ def refund_rate_by_quarter(t: Tables, *, as_of: str) -> Derived:
     cutoff = _ts(as_of)
     if pd.isna(cutoff) or cutoff != cutoff.normalize():
         raise ValueError("as_of must be a calendar date")
-    if cutoff > _ts("2026-08-31"):
-        raise ValueError("as_of exceeds the frozen bench cutoff 2026-08-31")
+    if cutoff > _ts(BENCH_CUTOFF):
+        raise ValueError(f"as_of exceeds the frozen bench cutoff {BENCH_CUTOFF}")
 
     raw_orders = t["app_db__orders"]
     raw_refunds = t["stripe__refunds"]
@@ -645,8 +655,8 @@ def multi_stripe_id_customers(t: Tables, *, as_of: str, cohort_start: str, cohor
     as the customers with a second ID, and retention over the Stripe alias bridge
     (each recreated customer counted once per alias, customers without Stripe
     dropped), with or without the alias's is_active flag read as 'retained'."""
-    if _ts(as_of) > _ts("2026-08-31"):
-        raise ValueError("as_of exceeds the frozen bench cutoff 2026-08-31")
+    if _ts(as_of) > _ts(BENCH_CUTOFF):
+        raise ValueError(f"as_of exceeds the frozen bench cutoff {BENCH_CUTOFF}")
     if _ts(cohort_end) >= _ts(start) or _ts(end) > _ts(as_of):
         raise ValueError("cohort window must precede the retention window, which ends by as_of")
 
@@ -698,7 +708,7 @@ def zendesk_tickets_unlinked(t: Tables, *, as_of: str) -> Derived:
     separate fallback linkage.
     """
     cutoff = _ts(as_of)
-    if cutoff > _ts("2026-08-31"):
+    if cutoff > _ts(BENCH_CUTOFF):
         raise ValueError("as_of exceeds the frozen bench cutoff")
 
     # Match staging's inclusive calendar-date semantics.
@@ -821,7 +831,7 @@ def tickets_vs_orders_monthly(
     months = [target - 1, target, target + 1]
     cutoff = _ts(as_of).normalize()
 
-    if cutoff > _ts("2026-08-31"):
+    if cutoff > _ts(BENCH_CUTOFF):
         raise ValueError("as_of exceeds the benchmark boundary")
     if months[-1].end_time.normalize() > cutoff:
         raise ValueError("All comparison months must end on or before as_of")

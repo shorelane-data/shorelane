@@ -54,14 +54,15 @@ python tests/check_bench_modes.py   # credential-free unit checks (CI)
 
 ## Standing up a bench version
 
-1. `BENCH_VERSION=v1 infra/setup_bench.sh` in shorelane-pipeline creates the
+1. `BENCH_VERSION=v2 infra/setup_bench.sh` in shorelane-pipeline creates the
    datasets, `sa-bench-agent`, and the grants.
-2. Dispatch shorelane-pipeline `bench-load` with `bench_version=v1` and a fixed
+2. Dispatch shorelane-pipeline `bench-load` with `bench_version=v2` and a fixed
    past `as_of`. This loads the frozen raw snapshot.
-3. Dispatch shorelane-dbt `bench-build` with `bench_version=v1`. This builds and
+3. Dispatch shorelane-dbt `bench-build` with `bench_version=v2`. This builds and
    tests the dataset, runs parity, and stamps `_bench_build`.
 4. Copy `_bench_build.dbt_commit` into `sources.dbt.commit` and `raw_as_of` into
-   `warehouse.as_of` here, then run `make bench-check` without
+   `warehouse.as_of` here, set `warehouse.today` (the date agents are told: the day
+   after `as_of`), then run `make bench-check` without
    `--allow-unpinned`.
 
 ## Not solved here

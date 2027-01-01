@@ -162,7 +162,7 @@ questions:
     trap_tag: as_of_temporal
     prompt: What was our revenue last quarter?
     persona: null
-    pinned_scope: {window: {start: 2026-04-01, end: 2026-06-30}}
+    pinned_scope: {window: {start: 2026-10-01, end: 2026-12-31}}
     gold:
       kind: value
       unit: usd
@@ -172,16 +172,16 @@ questions:
       SELECT ROUND(SUM(amount), 2) AS value
       FROM `{bench}.fct_revenue`
       WHERE measure_name = 'recognized_revenue'
-        AND activity_date BETWEEN '2026-04-01' AND '2026-06-30'
+        AND activity_date BETWEEN '2026-10-01' AND '2026-12-31'
     trap: >
-      "Last quarter" is the most recent fully elapsed calendar quarter relative to the
-      data's as_of (2026-08-31), i.e. Q2 2026. Wrong paths: the current partial quarter
-      (Q3 to date), a trailing 90 days, CURRENT_DATE() instead of the snapshot date,
+      "Last quarter" is the most recent fully elapsed calendar quarter on 2027-01-01,
+      i.e. Q4 2026, which the data (through 2026-12-31) covers in full. Wrong paths: taking
+      Q4 as still running and answering Q3, a trailing 90 days, CURRENT_DATE() instead of the snapshot date,
       or answering GMV instead of the recognized default.
     context_required: [shorelane:context/metrics/revenue.yml, acf:domains/executive-revenue/]
     intent: >
-      Recognized revenue for Q2 2026, the most recent fully elapsed calendar quarter
-      before the data's as_of (2026-08-31).
+      Recognized revenue for Q4 2026, the most recent fully elapsed calendar quarter;
+      the data's as_of (2026-12-31) is its last day.
     split: dev
     status: confirmed
     provenance: {source: shorelane-analytics-context/evals/seeds/last-quarter.seed.yaml, context_seeds: [last-quarter.seed.yaml, revenue.seed.yaml]}
@@ -189,9 +189,9 @@ questions:
   - id: rev_ytd_growth_2026
     tier: descriptive
     trap_tag: as_of_temporal
-    prompt: How is revenue growing this year compared with last year?
+    prompt: As of the end of August 2026, how was revenue growing for the year compared with last year?
     persona: null
-    pinned_scope: {window: {start: 2026-01-01, end: 2026-08-31}}
+    pinned_scope: {window: {start: 2026-01-01, end: 2026-08-31}, question_as_of: 2026-08-31}
     gold:
       kind: value
       unit: ratio
@@ -208,13 +208,13 @@ questions:
       SELECT ROUND(ytd / prior_ytd - 1, 4) AS value, ROUND(ytd, 2) AS ytd, ROUND(prior_ytd, 2) AS prior_ytd
       FROM y
     trap: >
-      This year is only complete through the as_of (2026-08-31). The like-for-like
+      The question stops at the end of August 2026. The like-for-like
       comparison is Jan-Aug 2026 vs Jan-Aug 2025. Comparing the partial year with the
       full 2025 reports a steep decline that did not happen.
     context_required: [shorelane:context/metrics/revenue.yml, acf:domains/executive-revenue/]
     intent: >
       Growth in recognized revenue for January-August 2026 against January-August 2025
-      (year to date through the as_of, like for like).
+      (year to date through August, like for like).
     split: dev
     status: confirmed
     provenance: {source: shorelane-analytics-context/evals/seeds/revenue-period-completeness.seed.yaml, context_seeds: [revenue-period-completeness.seed.yaml, revenue.seed.yaml]}

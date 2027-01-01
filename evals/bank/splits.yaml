@@ -126,7 +126,7 @@ assignments:
   na_store_visits_2025:
     split: dev
     reason: Public development question; available for context development.
-  na_revenue_september_2026:
+  na_revenue_january_2027:
     split: dev
     reason: Public development question; available for context development.
   na_email_open_rate_btb:

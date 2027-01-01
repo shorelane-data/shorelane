@@ -156,7 +156,7 @@ Re-check whenever the context pin moves: a new interview adds seeds. At context
 3e2b925 (63 seeds; unchanged from 6298880), 36 of the 44 dev questions overlap at least one seed and 53 seeds
 are named. The 8 independent dev questions are the March 2023 consumer-orders
 diagnostic, 2025 ad spend by platform, 2025 GMV of paper orders, the three operations
-as-of questions, revenue for September 2026 (after the as_of) and the BTB15 email
+as-of questions, revenue for January 2027 (after the as_of) and the BTB15 email
 open rate. Holdout questions are checked the same way before they count as independent.
 
 ## Exporting as ACF eval seeds

@@ -58,7 +58,7 @@ QUESTION_DOMAINS = {
     "na_gift_card_revenue_2025": "executive-revenue",
     "na_nps_q2_2026": "customers",
     "na_store_visits_2025": "customers",
-    "na_revenue_september_2026": "executive-revenue",
+    "na_revenue_january_2027": "executive-revenue",
     "na_email_open_rate_btb": "marketing",
 }
 TIERS = ("descriptive", "diagnostic", "unanswerable")

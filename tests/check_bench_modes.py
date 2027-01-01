@@ -90,7 +90,7 @@ class ModesTest(unittest.TestCase):
 
     def test_preamble_is_mode_independent_and_names_no_context(self):
         preamble = CONFIG["preamble"]
-        for placeholder in ("{project}", "{dataset}", "{as_of}"):
+        for placeholder in ("{project}", "{dataset}", "{as_of}", "{today}"):
             self.assertIn(placeholder, preamble)
         for word in ("dbt", "context/", "metric", "definition"):
             self.assertNotIn(word, preamble.lower())
@@ -196,6 +196,8 @@ class ModesTest(unittest.TestCase):
         for name, source in CONFIG["sources"].items():
             self.assertRegex(source.commit or "", r"^[0-9a-f]{40}$", f"{name} is not pinned")
         self.assertRegex(CONFIG["warehouse"]["as_of"] or "", r"^\d{4}-\d{2}-\d{2}$")
+        self.assertRegex(CONFIG["warehouse"]["today"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertGreaterEqual(CONFIG["warehouse"]["today"], CONFIG["warehouse"]["as_of"])
 
 
 class GoldValuesTest(unittest.TestCase):
