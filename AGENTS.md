@@ -363,3 +363,11 @@ bi/                       looker_studio/ (free) + plotly/ (free)
 site/                     explore.html — the public Pages site's meta page
                           (the fictional homepage stays in context/website/)
 ```
+
+
+## Commits
+
+Every commit body must include:
+Goal: What the user asked for and why, close to their own words. Not a summary of the diff.
+Decisions: Choices you made that the user did not specify, or "none".
+Unverified: Anything you did not test, or "none".
